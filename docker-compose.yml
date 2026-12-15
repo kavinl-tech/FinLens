@@ -29,6 +29,27 @@ services:
       - "6379:6379"
     restart: unless-stopped
 
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: finaudit-backend
+    profiles: [ "full" ]
+    env_file:
+      - .env
+    environment:
+      # 容器内通信自动覆写为 Docker 服务名，无需修改本地 .env
+      POSTGRES_DSN: postgresql://finaudit:finaudit123@postgres:5432/finaudit_db
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - qdrant
+      - redis
+    restart: unless-stopped
+
 volumes:
   pg_data:
   qdrant_data:
