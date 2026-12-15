@@ -11,3 +11,6 @@ wheels/
 
 #Data Files
 Data/
+
+#Model_Config File
+.env

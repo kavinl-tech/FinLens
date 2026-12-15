@@ -51,4 +51,4 @@ Unlike naive "chat-with-PDF" RAG demos that chunk financial tables into plain te
      ▼            ▼             └──────────────────────────────────────────────────────┘
 [PostgreSQL]  [Qdrant]                       │                          │
 (Financials)  (MD&A Chunks)                  ▼                          ▼
-                                    [Python Sandbox]            [Redis Cache]
+                                    [Python Sandbox]            [Redis Cache] 

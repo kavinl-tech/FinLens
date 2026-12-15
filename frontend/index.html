@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FinAudit-Agent | 上市公司财报排雷审计平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        .markdown-body h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 1rem 0 0.75rem;
+            color: #0f172a;
+        }
+
+        .markdown-body h2 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin: 1.25rem 0 0.5rem;
+            color: #1e293b;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 0.25rem;
+        }
+
+        .markdown-body h3 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin: 1rem 0 0.4rem;
+            color: #334155;
+        }
+
+        .markdown-body p {
+            margin: 0.5rem 0;
+            line-height: 1.7;
+            color: #334155;
+        }
+
+        .markdown-body ul,
+        .markdown-body ol {
+            margin: 0.5rem 0 0.75rem 1.25rem;
+            list-style: disc;
+            color: #334155;
+        }
+
+        .markdown-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0.75rem 0;
+            font-size: 0.875rem;
+        }
+
+        .markdown-body th,
+        .markdown-body td {
+            border: 1px solid #cbd5e1;
+            padding: 0.5rem 0.75rem;
+            text-align: left;
+        }
+
+        .markdown-body th {
+            background-color: #f8fafc;
+            font-weight: 600;
+        }
+
+        .markdown-body blockquote {
+            border-left: 4px solid #3b82f6;
+            padding-left: 0.75rem;
+            color: #475569;
+            background: #f8fafc;
+            padding: 0.5rem 0.75rem;
+            margin: 0.5rem 0;
+        }
+
+        .markdown-body code {
+            background: #f1f5f9;
+            padding: 0.1rem 0.35rem;
+            border-radius: 4px;
+            font-size: 0.85em;
+            color: #0f172a;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+    <header class="bg-slate-900 text-white px-6 py-4 shadow">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div>
+                <h1 class="text-xl font-bold tracking-wide">FinAudit-Agent</h1>
+                <p class="text-xs text-slate-400">基于 LangGraph + Python 沙箱 + 双轨 RAG 的上市公司财报排雷审计系统</p>
+            </div>
+            <span
+                class="text-xs bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-full">
+                v0.2 SSE 实时流式版
+            </span>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左侧控制面板 + Agent 执行时间线 -->
+        <section class="lg:col-span-4 space-y-5">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+                <h2 class="font-semibold text-slate-800">1. 选择审计标的</h2>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">已入库上市公司</label>
+                    <select id="companySelect"
+                        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">正在加载已入库公司...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">重点排查方向 / 审计指令</label>
+                    <textarea id="queryInput" rows="3"
+                        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">请全面排查该公司近三年营收、利润、现金流及资产质量的异常波动风险</textarea>
+                </div>
+                <button id="startBtn" onclick="startAudit()"
+                    class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-medium py-2.5 rounded-lg text-sm transition">
+                    开始跨期排雷审计
+                </button>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-semibold text-slate-800">2. Multi-Agent 实时轨迹</h2>
+                    <span id="statusBadge" class="text-xs text-slate-400">待命</span>
+                </div>
+                <div id="timeline" class="space-y-3 text-sm max-h-[520px] overflow-y-auto pr-1">
+                    <p class="text-slate-400 text-xs">点击上方按钮后，此处将实时推送 Quant / Text RAG / Critic / Report 节点的执行进展。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 右侧审计报告展示 -->
+        <section class="lg:col-span-8">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 min-h-[700px]">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+                    <h2 class="font-semibold text-slate-800">3. 跨期财务异动与排雷审计简报</h2>
+                    <button id="copyBtn" onclick="copyReport()"
+                        class="hidden text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-md">
+                        复制 Markdown
+                    </button>
+                </div>
+                <div id="reportContainer" class="markdown-body text-sm">
+                    <div class="text-slate-400 text-center py-24">
+                        暂无报告，请在左侧选择上市公司并启动审计。
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let companiesData = [];
+        let latestMarkdown = "";
+
+        async function loadCompanies() {
+            const select = document.getElementById("companySelect");
+            try {
+                const res = await fetch("/companies");
+                const data = await res.json();
+                companiesData = data.companies || [];
+                if (companiesData.length === 0) {
+                    select.innerHTML = `<option value="">未检测到已入库数据</option>`;
+                    return;
+                }
+                select.innerHTML = companiesData.map((c, idx) =>
+                    `<option value="${idx}">${c.company_name} (${c.company_code}) - 年份: ${c.years.join("/")}</option>`
+                ).join("");
+            } catch (err) {
+                select.innerHTML = `<option value="">加载失败，请确认后端已启动</option>`;
+            }
+        }
+
+        function appendTimelineItem(title, detail, code = "") {
+            const timeline = document.getElementById("timeline");
+            const item = document.createElement("div");
+            item.className = "p-3 rounded-lg bg-slate-50 border border-slate-200";
+            let codeHtml = "";
+            if (code) {
+                codeHtml = `
+          <details class="mt-2">
+            <summary class="cursor-pointer text-xs text-blue-600 hover:underline">查看 Quant Agent 生成的沙箱计算代码</summary>
+            <pre class="mt-1 p-2 bg-slate-900 text-slate-100 rounded text-xs overflow-x-auto"><code>${code.replace(/</g, "&lt;")}</code></pre>
+          </details>`;
+            }
+            item.innerHTML = `
+        <div class="font-medium text-slate-800">${title}</div>
+        <div class="text-xs text-slate-500 mt-1 break-words">${detail}</div>
+        ${codeHtml}
+      `;
+            timeline.appendChild(item);
+            timeline.scrollTop = timeline.scrollHeight;
+        }
+
+        async function startAudit() {
+            const idx = document.getElementById("companySelect").value;
+            if (idx === "" || !companiesData[idx]) return alert("请先选择上市公司");
+
+            const company = companiesData[idx];
+            const userQuery = document.getElementById("queryInput").value.trim();
+            const startBtn = document.getElementById("startBtn");
+            const timeline = document.getElementById("timeline");
+            const reportContainer = document.getElementById("reportContainer");
+            const statusBadge = document.getElementById("statusBadge");
+
+            startBtn.disabled = true;
+            startBtn.textContent = "审计执行中，请稍候...";
+            statusBadge.textContent = "运行中";
+            statusBadge.className = "text-xs text-blue-600 font-medium animate-pulse";
+            timeline.innerHTML = "";
+            reportContainer.innerHTML = `<div class="text-slate-400 text-center py-24">Multi-Agent 正在联合排查财报数据与原文，请观察左侧实时进度...</div>`;
+            document.getElementById("copyBtn").classList.add("hidden");
+
+            try {
+                const response = await fetch("/audit/stream", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        company_code: company.company_code,
+                        company_name: company.company_name,
+                        years: company.years,
+                        user_query: userQuery
+                    })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder("utf-8");
+                let buffer = "";
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    buffer += decoder.decode(value, { stream: true });
+                    const parts = buffer.split("\n\n");
+                    buffer = parts.pop();
+
+                    for (const part of parts) {
+                        if (!part.startsWith("data: ")) continue;
+                        const payload = JSON.parse(part.slice(6));
+                        if (payload.type === "status" || payload.type === "step") {
+                            appendTimelineItem(payload.title, payload.detail, payload.sandbox_code || "");
+                        } else if (payload.type === "report") {
+                            latestMarkdown = payload.content;
+                            reportContainer.innerHTML = marked.parse(latestMarkdown);
+                            document.getElementById("copyBtn").classList.remove("hidden");
+                        } else if (payload.type === "error") {
+                            appendTimelineItem("❌ 执行出错", payload.detail);
+                        } else if (payload.type === "done") {
+                            statusBadge.textContent = "已完成";
+                            statusBadge.className = "text-xs text-emerald-600 font-medium";
+                        }
+                    }
+                }
+            } catch (err) {
+                appendTimelineItem("❌ 请求异常", err.message);
+            } finally {
+                startBtn.disabled = false;
+                startBtn.textContent = "开始跨期排雷审计";
+            }
+        }
+
+        function copyReport() {
+            navigator.clipboard.writeText(latestMarkdown);
+            alert("Markdown 报告已复制到剪贴板！");
+        }
+
+        loadCompanies();
+    </script>
+</body>
+
+</html>
