@@ -1,0 +1,14 @@
+{
+  "Baseline (Dense Vector Only)": {
+    "total_cases": 8,
+    "hit_at_5": 100.0,
+    "mrr_at_5": 0.7542,
+    "avg_latency_ms": 194.4
+  },
+  "v0.3 (Hybrid Dense+Lexical + Rerank)": {
+    "total_cases": 8,
+    "hit_at_5": 100.0,
+    "mrr_at_5": 0.9375,
+    "avg_latency_ms": 477.0
+  }
+}

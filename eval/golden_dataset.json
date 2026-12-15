@@ -1,0 +1,174 @@
+{
+    "retrieval_cases": [
+        {
+            "id": "RET-01",
+            "company_code": "688699",
+            "company_name": "明微电子",
+            "fiscal_year": 2025,
+            "query": "营业收入与净利润变动原因及毛利率波动分析",
+            "expected_keywords": [
+                "营业收入",
+                "毛利率",
+                "集成电路",
+                "售价"
+            ],
+            "description": "考察明微电子营收与盈利能力变动说明的检索命中"
+        },
+        {
+            "id": "RET-02",
+            "company_code": "688699",
+            "company_name": "明微电子",
+            "fiscal_year": 2025,
+            "query": "存货账面价值变动及存货跌价准备计提原因",
+            "expected_keywords": [
+                "存货",
+                "跌价",
+                "减值"
+            ],
+            "description": "考察明微电子存货跌价风险解释的检索命中"
+        },
+        {
+            "id": "RET-03",
+            "company_code": "688699",
+            "company_name": "明微电子",
+            "fiscal_year": 2025,
+            "query": "经营活动产生的现金流量净额大幅变动原因",
+            "expected_keywords": [
+                "经营活动",
+                "现金流量",
+                "采购",
+                "回款"
+            ],
+            "description": "考察明微电子现金流异动说明的检索命中"
+        },
+        {
+            "id": "RET-04",
+            "company_code": "605128",
+            "company_name": "上海沿浦",
+            "fiscal_year": 2025,
+            "query": "应收账款大幅增长占总资产比例较高原因及期后回款",
+            "expected_keywords": [
+                "应收账款",
+                "新增",
+                "量产",
+                "回款"
+            ],
+            "description": "考察上海沿浦应收账款激增原因的检索命中"
+        },
+        {
+            "id": "RET-05",
+            "company_code": "605128",
+            "company_name": "上海沿浦",
+            "fiscal_year": 2025,
+            "query": "财务费用同比大幅下降原因及可转债转股影响",
+            "expected_keywords": [
+                "财务费用",
+                "可转债",
+                "转股",
+                "利息"
+            ],
+            "description": "考察上海沿浦财务费用骤降 94.49% 原因的检索命中"
+        },
+        {
+            "id": "RET-06",
+            "company_code": "605128",
+            "company_name": "上海沿浦",
+            "fiscal_year": 2025,
+            "query": "前五大客户销售占比及客户集中度风险",
+            "expected_keywords": [
+                "前五名",
+                "客户",
+                "集中",
+                "占比"
+            ],
+            "description": "考察上海沿浦客户集中度披露的检索命中"
+        },
+        {
+            "id": "RET-07",
+            "company_code": "600519",
+            "company_name": "贵州茅台",
+            "fiscal_year": 2025,
+            "query": "合同负债预收款变化及直销批发渠道收入结构",
+            "expected_keywords": [
+                "合同负债",
+                "直销",
+                "批发",
+                "茅台酒"
+            ],
+            "description": "考察贵州茅台渠道结构与合同负债披露的检索命中"
+        },
+        {
+            "id": "RET-08",
+            "company_code": "600519",
+            "company_name": "贵州茅台",
+            "fiscal_year": 2025,
+            "query": "经营活动现金流净额及年度现金分红政策",
+            "expected_keywords": [
+                "现金流量",
+                "分红",
+                "利润分配"
+            ],
+            "description": "考察贵州茅台现金流与分红回报披露的检索命中"
+        }
+    ],
+    "e2e_audit_cases": [
+        {
+            "id": "E2E-605128",
+            "company_code": "605128",
+            "company_name": "上海沿浦",
+            "years": [
+                2023,
+                2024,
+                2025
+            ],
+            "expected_risk_levels": [
+                "中风险",
+                "高风险"
+            ],
+            "is_healthy_control": false,
+            "inquiry_letter_ground_truth": [
+                "应收账款大幅增长且占总资产及营业收入比例较高，与营收增速放缓形成背离",
+                "前五大客户集中度长期处于80%以上高位，且新增客户披露口径存在核查空间",
+                "可转债转股摘牌导致财务费用大幅下降，需剔除一次性费用节约后评估主营盈利可持续性"
+            ]
+        },
+        {
+            "id": "E2E-688699",
+            "company_code": "688699",
+            "company_name": "明微电子",
+            "years": [
+                2023,
+                2024,
+                2025
+            ],
+            "expected_risk_levels": [
+                "中风险",
+                "高风险"
+            ],
+            "is_healthy_control": false,
+            "inquiry_letter_ground_truth": [
+                "营业收入与扣非净利润跨期波动剧烈，盈利能力受行业周期与产品价格影响明显",
+                "经营活动现金流净额波动较大，与净利润之间存在阶段性背离",
+                "存货规模及存货跌价准备计提充分性存在重点核查价值"
+            ]
+        },
+        {
+            "id": "E2E-600519",
+            "company_code": "600519",
+            "company_name": "贵州茅台",
+            "years": [
+                2023,
+                2024,
+                2025
+            ],
+            "expected_risk_levels": [
+                "低风险"
+            ],
+            "is_healthy_control": true,
+            "inquiry_letter_ground_truth": [
+                "营收与净利润保持稳健增长，毛利率与净资产收益率维持行业顶尖水平",
+                "经营活动现金流净额充沛且与净利润高度匹配，无重大财务排雷风险"
+            ]
+        }
+    ]
+}

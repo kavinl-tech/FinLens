@@ -1,6 +1,7 @@
 # backend/app/main.py
 import os
 import json
+import time
 import hashlib
 from pathlib import Path
 from typing import List
@@ -15,10 +16,11 @@ from pydantic import BaseModel
 
 from backend.app.agents.graph import audit_graph
 from backend.app.agents.state import AuditState
+from backend.app.core.observability import get_langfuse_callbacks, record_local_trace
 
 load_dotenv()
 
-app = FastAPI(title="FinAudit-Agent API", version="0.3.0")
+app = FastAPI(title="FinAudit-Agent API", version="0.4.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -52,7 +54,7 @@ class AuditRequest(BaseModel):
 def _build_cache_key(req: AuditRequest) -> str:
     raw = f"{req.company_code}:{sorted(req.years)}:{req.user_query.strip()}"
     digest = hashlib.md5(raw.encode("utf-8")).hexdigest()
-    return f"finaudit:report:v3:{digest}"
+    return f"finaudit:report:v4:{digest}"
 
 
 @app.get("/")
@@ -74,7 +76,7 @@ async def health_check():
     return {
         "status": "ok",
         "service": "FinAudit-Agent",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "redis_connected": redis_ok,
     }
 
@@ -102,12 +104,13 @@ async def list_companies():
 
 @app.post("/audit/stream")
 async def audit_stream(req: AuditRequest):
-    """SSE 实时推送 Multi-Agent 审计进度与最终报告（支持 Redis 缓存秒回）"""
+    """SSE 实时推送 Multi-Agent 审计进度与最终报告（支持 Redis 缓存与 Langfuse 追踪）"""
 
     async def event_generator():
         def format_sse(payload: dict) -> str:
             return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
+        start_ts = time.perf_counter()
         cache_key = _build_cache_key(req)
 
         # 1. 优先尝试读取 Redis 缓存（非强制刷新时）
@@ -128,6 +131,12 @@ async def audit_stream(req: AuditRequest):
                         "type": "report",
                         "node": "report_agent",
                         "content": cached_data.get("report", ""),
+                    })
+                    record_local_trace({
+                        "company_code": req.company_code,
+                        "company_name": req.company_name,
+                        "cache_hit": True,
+                        "latency_ms": round((time.perf_counter() - start_ts) * 1000, 2),
                     })
                     yield format_sse({"type": "done"})
                     return
@@ -161,8 +170,20 @@ async def audit_stream(req: AuditRequest):
         recorded_steps = []
         final_report_text = ""
 
+        # 配置 Langfuse v3+ 回调与运行元数据
+        callbacks = get_langfuse_callbacks()
+        run_config = {
+            "callbacks": callbacks,
+            "run_name": f"audit-{req.company_code}",
+            "metadata": {
+                "company_code": req.company_code,
+                "company_name": req.company_name,
+                "years": req.years,
+            },
+        }
+
         try:
-            async for event in audit_graph.astream(init_state, stream_mode="updates"):
+            async for event in audit_graph.astream(init_state, config=run_config, stream_mode="updates"): # type: ignore
                 for node_name, output in event.items():
                     if node_name == "quant_agent":
                         step_msg = {
@@ -176,7 +197,7 @@ async def audit_stream(req: AuditRequest):
                         yield format_sse(step_msg)
                     elif node_name == "text_rag_agent":
                         evidences = output.get("text_evidences", [])
-                        pages = sorted(list({f"{e['fiscal_year']}年P{e['page_num']}" for e in evidences}))
+                        pages = sorted(list({f"{e.get('fiscal_year', '?')}年P{e.get('page_num', '?')}" for e in evidences}))
                         step_msg = {
                             "type": "step",
                             "node": "text_rag_agent",
@@ -222,8 +243,24 @@ async def audit_stream(req: AuditRequest):
                 except Exception:
                     pass
 
+            # 4. 记录本地性能追踪日志
+            record_local_trace({
+                "company_code": req.company_code,
+                "company_name": req.company_name,
+                "cache_hit": False,
+                "steps_count": len(recorded_steps),
+                "latency_ms": round((time.perf_counter() - start_ts) * 1000, 2),
+            })
+
             yield format_sse({"type": "done"})
         except Exception as e:
+            record_local_trace({
+                "company_code": req.company_code,
+                "company_name": req.company_name,
+                "cache_hit": False,
+                "error": str(e),
+                "latency_ms": round((time.perf_counter() - start_ts) * 1000, 2),
+            })
             yield format_sse({"type": "error", "detail": str(e)})
 
     return StreamingResponse(
