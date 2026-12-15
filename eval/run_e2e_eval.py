@@ -29,8 +29,9 @@ def evaluate_single_report(case: dict, report_md: str, quant_summary: str, evide
     level_matched = any(lvl in report_md[:600] for lvl in case["expected_risk_levels"])
 
     gt_text = "\n".join([f"{i+1}. {item}" for i, item in enumerate(case["inquiry_letter_ground_truth"])])
-    ev_snippets = "\n".join([f"[{e.get('fiscal_year')}年 P{e.get('page_num')}] {e.get('text', '')[:180]}" for e in evidences[:10]])
-
+    ev_snippets = "\n".join(
+        [f"[{e.get('fiscal_year')}年 P{e.get('page_num')}] {e.get('text', '')[:400]}" for e in evidences[:15]]
+    )
     judge_prompt = f"""你是一位严谨的金融 AI 评测专家（LLM-as-a-Judge）。请根据以下真实标准答案（监管问询函核心要点）与原始证据，对生成的审计报告打分。
 
 【测试标的】：{case['company_name']}（{case['company_code']}）
