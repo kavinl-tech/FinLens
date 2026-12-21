@@ -1,4 +1,4 @@
-# FinAudit-Agent
+# FinLens
 
 **An Industrial-Grade Multi-Agent Financial Report Risk Screening & Cross-Period Anomaly Audit System**
 
