@@ -166,3 +166,5 @@ Open `http://127.0.0.1:8000` in your browser to select a company and run a live 
 - [x] **v0.4**: Langfuse v3 observability, inquiry-letter blind benchmark dataset, retrieval ablation, and LLM-as-a-Judge evaluation pipeline.
 - [x] **v1.0**: Production-ready Docker Compose full-stack packaging and calibrated risk-rating release.
 - [ ] **v1.1 (Optional)**: LoRA fine-tuning of a lightweight open-source model (`Qwen2.5-7B-Instruct`) served via vLLM for domain query rewriting and financial entity extraction.
+
+By Kavin
